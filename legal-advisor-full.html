@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>법률 AI 어드바이저</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a2e; --ink-soft: #2d2d4e; --gold: #c9a84c;
+    --cream: #f8f5ee; --cream-dark: #ede9de; --red: #8b1a1a;
+    --blue: #1565c0; --green: #2e7d32;
+    --border: #c9a84c44; --shadow: 0 8px 40px rgba(26,26,46,0.13); --r: 4px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--cream); color: var(--ink); font-family: 'Noto Sans KR', sans-serif; min-height: 100vh; }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      repeating-linear-gradient(0deg,transparent,transparent 39px,#c9a84c18 39px,#c9a84c18 40px),
+      repeating-linear-gradient(90deg,transparent,transparent 39px,#c9a84c18 39px,#c9a84c18 40px);
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; position: relative; z-index: 1; }
+
+  header { text-align: center; padding: 48px 0 36px; border-bottom: 2px solid var(--gold); margin-bottom: 40px; position: relative; }
+  header::after { content: '⚖'; position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); background: var(--cream); padding: 0 16px; font-size: 28px; color: var(--gold); }
+  .badge { display: inline-block; background: var(--ink); color: var(--gold); font-size: 11px; letter-spacing: 3px; padding: 4px 14px; margin-bottom: 16px; font-family: 'Noto Serif KR', serif; }
+  h1 { font-family: 'Noto Serif KR', serif; font-size: 2.4rem; font-weight: 700; line-height: 1.3; }
+  h1 span { color: var(--gold); }
+  .sub { margin-top: 10px; font-size: 0.92rem; color: #666; }
+
+  .card { background: white; border: 1px solid var(--border); padding: 24px 32px; margin-bottom: 24px; box-shadow: var(--shadow); }
+  .card-gold { border-top: 3px solid var(--gold); }
+  .card-dark { border-top: 3px solid var(--ink); }
+
+  .sec-title { font-family: 'Noto Serif KR', serif; font-size: 1rem; font-weight: 600; color: var(--ink); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .sec-title::before { content: ''; display: inline-block; width: 4px; height: 16px; background: var(--gold); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 0.8rem; font-weight: 500; color: var(--ink-soft); }
+  .hint { font-size: 0.72rem; color: #999; margin-top: 3px; line-height: 1.5; }
+  .hint a { color: var(--gold); text-decoration: none; }
+  .hint a:hover { text-decoration: underline; }
+
+  input, textarea {
+    background: var(--cream); border: 1px solid #ddd; border-radius: var(--r);
+    padding: 10px 14px; font-size: 0.88rem; font-family: 'Noto Sans KR', sans-serif;
+    color: var(--ink); outline: none; width: 100%; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px #c9a84c22; }
+
+  .save-row { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .key-status { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ki { font-size: 0.75rem; padding: 4px 12px; border-radius: 20px; }
+  .ki.ok { background: #f0faf0; color: #2e7d32; border: 1px solid #a5d6a7; }
+  .ki.no { background: #fff5f5; color: #c62828; border: 1px solid #ffcdd2; }
+
+  .btn { border: none; cursor: pointer; font-family: 'Noto Sans KR', sans-serif; border-radius: var(--r); transition: all 0.2s; }
+  .btn-sm { background: var(--ink); color: var(--gold); padding: 10px 22px; font-size: 0.85rem; }
+  .btn-sm:hover { background: var(--ink-soft); }
+  .btn-main { background: var(--ink); color: var(--gold); padding: 13px 36px; font-size: 0.92rem; font-family: 'Noto Serif KR', serif; font-weight: 600; letter-spacing: 1px; }
+  .btn-main:hover:not(:disabled) { background: var(--ink-soft); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(26,26,46,0.3); }
+  .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .sources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 10px; margin-bottom: 16px; }
+  .src-toggle { display: flex; align-items: center; gap: 8px; background: var(--cream); border: 1px solid #ddd; border-radius: var(--r); padding: 10px 14px; cursor: pointer; transition: all 0.2s; user-select: none; }
+  .src-toggle:hover { border-color: var(--gold); }
+  .src-toggle.on { background: var(--ink); border-color: var(--ink); color: white; }
+  .src-toggle input { display: none; }
+  .src-toggle .src-icon { font-size: 1.1rem; }
+  .src-toggle .src-name { font-size: 0.8rem; font-weight: 500; }
+
+  .cats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cat { padding: 6px 14px; border: 1px solid #ddd; background: white; border-radius: 20px; font-size: 0.78rem; cursor: pointer; font-family: 'Noto Sans KR', sans-serif; color: #666; transition: all 0.2s; }
+  .cat:hover, .cat.on { background: var(--ink); border-color: var(--ink); color: var(--gold); }
+
+  textarea#q { min-height: 120px; resize: vertical; font-size: 0.95rem; line-height: 1.7; }
+  .cc { text-align: right; font-size: 0.75rem; color: #aaa; margin-top: 6px; }
+  .chips-label { font-size: 0.78rem; color: #aaa; margin-bottom: 6px; margin-top: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { padding: 6px 13px; background: white; border: 1px solid var(--border); border-radius: 20px; font-size: 0.78rem; color: var(--ink-soft); cursor: pointer; transition: all 0.2s; }
+  .chip:hover { background: var(--cream-dark); border-color: var(--gold); }
+
+  .act-row { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; flex-wrap: wrap; gap: 12px; }
+
+  .loading { display: none; margin: 20px 0; }
+  .loading.show { display: block; }
+  .steps { display: flex; border: 1px solid var(--border); background: white; overflow: hidden; border-radius: var(--r); flex-wrap: wrap; }
+  .step { flex: 1; min-width: 80px; text-align: center; padding: 10px 6px; font-size: 0.72rem; color: #aaa; border-right: 1px solid var(--border); transition: all 0.4s; }
+  .step:last-child { border-right: none; }
+  .step i { display: block; font-size: 1.1rem; margin-bottom: 3px; font-style: normal; }
+  .step.on { background: var(--ink); color: var(--gold); }
+  .step.done { background: var(--cream-dark); color: #888; }
+
+  .result { display: none; animation: up 0.5s ease; }
+  .result.show { display: block; }
+  @keyframes up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; } }
+
+  .sec-label { font-family: 'Noto Serif KR', serif; font-size: 0.85rem; font-weight: 600; letter-spacing: 2px; color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 14px; }
+
+  .tabs { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
+  .tab { padding: 10px 20px; font-size: 0.82rem; cursor: pointer; color: #888; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; font-family: 'Noto Sans KR', sans-serif; background: none; border-top: none; border-left: none; border-right: none; }
+  .tab:hover { color: var(--ink); }
+  .tab.on { color: var(--ink); border-bottom-color: var(--gold); font-weight: 600; }
+  .tab-panel { display: none; }
+  .tab-panel.on { display: block; }
+
+  .data-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px,1fr)); gap: 12px; margin-bottom: 16px; }
+  .dc { background: white; border: 1px solid var(--border); border-left: 3px solid var(--gold); padding: 14px 16px; cursor: pointer; transition: all 0.2s; border-radius: var(--r); }
+  .dc:hover { border-left-color: var(--ink); transform: translateX(3px); }
+  .dc-name { font-weight: 600; font-size: 0.85rem; margin-bottom: 4px; }
+  .dc-sub { font-size: 0.73rem; color: #999; line-height: 1.4; }
+  .dc.blue { border-left-color: var(--blue); }
+  .dc.green { border-left-color: var(--green); }
+  .dc.red { border-left-color: var(--red); }
+
+  .advice-box { background: white; border: 1px solid var(--border); box-shadow: var(--shadow); overflow: hidden; }
+  .adv-head { background: var(--ink); padding: 16px 28px; display: flex; align-items: center; gap: 12px; }
+  .adv-icon { font-size: 1.4rem; color: var(--gold); }
+  .adv-title { font-family: 'Noto Serif KR', serif; font-size: 1rem; font-weight: 600; color: var(--cream); }
+  .adv-sub { font-size: 0.75rem; color: #aaa; margin-top: 2px; }
+  .adv-body { padding: 28px 32px; font-size: 0.93rem; line-height: 1.85; color: var(--ink); white-space: pre-wrap; }
+  .adv-body strong { color: var(--red); }
+  .adv-foot { padding: 14px 28px; border-top: 1px solid var(--border); background: var(--cream); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .src-lbl { font-size: 0.75rem; color: #999; margin-right: 4px; }
+  .src-tag { display: inline-flex; align-items: center; gap: 4px; background: white; border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; font-size: 0.75rem; color: var(--ink); text-decoration: none; transition: all 0.2s; }
+  .src-tag:hover { background: var(--ink); color: var(--gold); border-color: var(--ink); }
+
+  .disc { margin-top: 16px; padding: 14px 20px; background: #fff8e8; border: 1px solid #e8c97a55; border-left: 3px solid var(--gold); font-size: 0.78rem; color: #7a6030; line-height: 1.6; border-radius: var(--r); }
+  .err { display: none; background: #fff5f5; border: 1px solid #ffcdd2; border-left: 3px solid var(--red); padding: 14px 18px; font-size: 0.85rem; color: var(--red); margin: 14px 0; border-radius: var(--r); }
+  .err.show { display: block; }
+  .empty { color: #aaa; font-size: 0.82rem; padding: 8px 0; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid transparent; border-top-color: var(--gold); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .proxy-notice {
+    background: #fffbeb; border: 1px solid #fcd34d; border-left: 3px solid #f59e0b;
+    border-radius: var(--r); padding: 12px 16px; margin-top: 12px;
+    font-size: 0.78rem; color: #92400e; line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><span class="badge">Legal AI Advisor</span></div>
+    <h1>법률 AI <span>어드바이저</span></h1>
+    <p class="sub">법제처 전체 API (법령·판례·행정규칙·법령해석·자치법규·조약·입법예고) + Claude AI</p>
+  </header>
+
+  <!-- API 키 입력 -->
+  <div class="card card-gold">
+    <div class="sec-title">API 키 설정</div>
+    <div class="two-col">
+      <div class="field">
+        <label>법제처 Open API 키</label>
+        <input type="password" id="lawKey" placeholder="법제처 API 키">
+        <div class="hint"><a href="https://open.law.go.kr" target="_blank">▶ open.law.go.kr</a> — 무료 회원가입 후 즉시 발급</div>
+      </div>
+      <div class="field">
+        <label>Claude (Anthropic) API 키</label>
+        <input type="password" id="claudeKey" placeholder="sk-ant-...">
+        <div class="hint"><a href="https://console.anthropic.com" target="_blank">▶ console.anthropic.com</a> — API Keys 메뉴에서 발급</div>
+      </div>
+    </div>
+    <div class="proxy-notice">
+      ⚠️ <strong>CORS 안내:</strong> Claude API는 브라우저에서 직접 호출 시 CORS 오류가 발생할 수 있습니다.
+      오류 발생 시 <strong>Chrome 확장 프로그램 "CORS Unblock"</strong>을 설치하거나,
+      로컬에서 실행 중인 프록시 서버를 사용하세요.
+    </div>
+    <div class="save-row">
+      <div class="key-status">
+        <span class="ki" id="ki1">⚪ 법제처 키 미입력</span>
+        <span class="ki" id="ki2">⚪ Claude 키 미입력</span>
+      </div>
+      <button class="btn btn-sm" onclick="saveKeys()">💾 저장</button>
+    </div>
+  </div>
+
+  <!-- 질문 입력 -->
+  <div class="card card-dark">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+      <div class="sec-title" style="margin:0">법적 상황 입력</div>
+      <div class="cats">
+        <button class="cat on" onclick="setCat(this,'전체')">전체</button>
+        <button class="cat" onclick="setCat(this,'노동')">노동/고용</button>
+        <button class="cat" onclick="setCat(this,'계약')">계약/손해</button>
+        <button class="cat" onclick="setCat(this,'형사')">형사/고소</button>
+        <button class="cat" onclick="setCat(this,'기업')">기업/상법</button>
+        <button class="cat" onclick="setCat(this,'부동산')">부동산</button>
+      </div>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <div style="font-size:0.8rem;font-weight:500;color:var(--ink-soft);margin-bottom:10px;">📡 조회할 법제처 데이터 소스 선택</div>
+      <div class="sources-grid">
+        <label class="src-toggle on" id="tog-law"><input type="checkbox" checked onchange="togSrc(this,'tog-law')"><span class="src-icon">📋</span><span class="src-name">법령</span></label>
+        <label class="src-toggle on" id="tog-prec"><input type="checkbox" checked onchange="togSrc(this,'tog-prec')"><span class="src-icon">⚖️</span><span class="src-name">판례</span></label>
+        <label class="src-toggle on" id="tog-adm"><input type="checkbox" checked onchange="togSrc(this,'tog-adm')"><span class="src-icon">📌</span><span class="src-name">행정규칙</span></label>
+        <label class="src-toggle on" id="tog-interp"><input type="checkbox" checked onchange="togSrc(this,'tog-interp')"><span class="src-icon">💡</span><span class="src-name">법령해석</span></label>
+        <label class="src-toggle on" id="tog-local"><input type="checkbox" checked onchange="togSrc(this,'tog-local')"><span class="src-icon">🏛</span><span class="src-name">자치법규</span></label>
+        <label class="src-toggle on" id="tog-treaty"><input type="checkbox" checked onchange="togSrc(this,'tog-treaty')"><span class="src-icon">🌐</span><span class="src-name">조약</span></label>
+        <label class="src-toggle on" id="tog-bill"><input type="checkbox" checked onchange="togSrc(this,'tog-bill')"><span class="src-icon">📝</span><span class="src-name">입법예고</span></label>
+      </div>
+    </div>
+
+    <textarea id="q" placeholder="어떤 법적 상황인지 구체적으로 설명해 주세요.
+
+예) 직원이 퇴사 후 회사 영업 비밀을 경쟁사에 유출했습니다. 어떻게 법적으로 대응할 수 있나요?"></textarea>
+    <div class="cc"><span id="cc">0</span>자</div>
+
+    <div class="chips-label">💡 예시 클릭:</div>
+    <div class="chips">
+      <div class="chip" onclick="eg(this)">직원이 영업비밀을 경쟁사에 유출했습니다</div>
+      <div class="chip" onclick="eg(this)">계약 상대방이 대금을 지급하지 않습니다</div>
+      <div class="chip" onclick="eg(this)">부당해고를 당했습니다</div>
+      <div class="chip" onclick="eg(this)">온라인에서 명예훼손을 당했습니다</div>
+      <div class="chip" onclick="eg(this)">임금 체불이 3개월째 지속됩니다</div>
+      <div class="chip" onclick="eg(this)">전세 보증금을 돌려받지 못하고 있습니다</div>
+    </div>
+
+    <div class="act-row">
+      <span style="font-size:0.78rem;color:#aaa;">소스가 많을수록 조회 시간이 길어질 수 있습니다</span>
+      <button class="btn btn-main" id="go" onclick="run()">법률 조언 받기 →</button>
+    </div>
+  </div>
+
+  <div class="err" id="err"></div>
+
+  <div class="loading" id="loading">
+    <div class="steps">
+      <div class="step" id="s1"><i>📋</i>법령</div>
+      <div class="step" id="s2"><i>⚖️</i>판례</div>
+      <div class="step" id="s3"><i>📌</i>행정규칙</div>
+      <div class="step" id="s4"><i>💡</i>법령해석</div>
+      <div class="step" id="s5"><i>🏛</i>자치법규</div>
+      <div class="step" id="s6"><i>🌐</i>조약</div>
+      <div class="step" id="s7"><i>📝</i>입법예고</div>
+      <div class="step" id="s8"><i>🤖</i>AI분석</div>
+    </div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="tabs">
+      <button class="tab on" onclick="showTab(this,'t-advice')">⚖️ AI 법률 조언</button>
+      <button class="tab" onclick="showTab(this,'t-law')">📋 법령</button>
+      <button class="tab" onclick="showTab(this,'t-prec')">⚖️ 판례</button>
+      <button class="tab" onclick="showTab(this,'t-adm')">📌 행정규칙</button>
+      <button class="tab" onclick="showTab(this,'t-interp')">💡 법령해석</button>
+      <button class="tab" onclick="showTab(this,'t-local')">🏛 자치법규</button>
+      <button class="tab" onclick="showTab(this,'t-treaty')">🌐 조약</button>
+      <button class="tab" onclick="showTab(this,'t-bill')">📝 입법예고</button>
+    </div>
+
+    <div class="tab-panel on" id="t-advice">
+      <div class="advice-box">
+        <div class="adv-head">
+          <div class="adv-icon">⚖️</div>
+          <div>
+            <div class="adv-title">AI 법률 조언</div>
+            <div class="adv-sub">법제처 전체 데이터 기반 종합 분석 · Claude AI</div>
+          </div>
+        </div>
+        <div class="adv-body" id="ab"></div>
+        <div class="adv-foot" id="af"></div>
+      </div>
+    </div>
+    <div class="tab-panel" id="t-law"><div class="sec-label">📋 관련 법령</div><div class="data-grid" id="r-law"></div></div>
+    <div class="tab-panel" id="t-prec"><div class="sec-label">⚖️ 관련 판례</div><div class="data-grid" id="r-prec"></div></div>
+    <div class="tab-panel" id="t-adm"><div class="sec-label">📌 관련 행정규칙</div><div class="data-grid" id="r-adm"></div></div>
+    <div class="tab-panel" id="t-interp"><div class="sec-label">💡 법령 해석</div><div class="data-grid" id="r-interp"></div></div>
+    <div class="tab-panel" id="t-local"><div class="sec-label">🏛 자치법규</div><div class="data-grid" id="r-local"></div></div>
+    <div class="tab-panel" id="t-treaty"><div class="sec-label">🌐 관련 조약</div><div class="data-grid" id="r-treaty"></div></div>
+    <div class="tab-panel" id="t-bill"><div class="sec-label">📝 입법예고</div><div class="data-grid" id="r-bill"></div></div>
+
+    <div class="disc">⚠️ <strong>법적 고지:</strong> 이 조언은 법제처 국가법령 데이터를 기반으로 한 AI 분석이며, 실제 변호사의 조언을 대체하지 않습니다. 중요한 법적 결정은 반드시 변호사와 직접 상담하시기 바랍니다.</div>
+  </div>
+</div>
+
+<script>
+let cat = '전체';
+let collected = { law:[], prec:[], adm:[], interp:[], local:[], treaty:[], bill:[] };
+
+function saveKeys() {
+  const lk = document.getElementById('lawKey').value.trim();
+  const ck = document.getElementById('claudeKey').value.trim();
+  if (!lk && !ck) { alert('API 키를 입력해 주세요.'); return; }
+  if (lk) sessionStorage.setItem('lk', lk);
+  if (ck) sessionStorage.setItem('ck', ck);
+  updateKI();
+  alert('저장되었습니다! ✅');
+}
+function updateKI() {
+  const lk = document.getElementById('lawKey').value || sessionStorage.getItem('lk');
+  const ck = document.getElementById('claudeKey').value || sessionStorage.getItem('ck');
+  const k1 = document.getElementById('ki1');
+  const k2 = document.getElementById('ki2');
+  k1.className = 'ki '+(lk?'ok':'no');
+  k1.textContent = lk ? '✅ 법제처 키 저장됨' : '❌ 법제처 키 미입력';
+  k2.className = 'ki '+(ck?'ok':'no');
+  k2.textContent = ck ? '✅ Claude 키 저장됨' : '❌ Claude 키 미입력';
+}
+window.onload = () => {
+  const lk = sessionStorage.getItem('lk');
+  const ck = sessionStorage.getItem('ck');
+  if (lk) document.getElementById('lawKey').value = lk;
+  if (ck) document.getElementById('claudeKey').value = ck;
+  updateKI();
+  document.getElementById('q').addEventListener('input', upcc);
+};
+
+function togSrc(cb, id) { document.getElementById(id).classList.toggle('on', cb.checked); }
+function setCat(b,c) { document.querySelectorAll('.cat').forEach(x=>x.classList.remove('on')); b.classList.add('on'); cat=c; }
+function eg(el) { document.getElementById('q').value = el.textContent+'에 대한 법적 대응 방법을 알려주세요.'; upcc(); }
+function upcc() { document.getElementById('cc').textContent = document.getElementById('q').value.length; }
+
+function showTab(btn, id) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  btn.classList.add('on');
+}
+
+function step(n) {
+  for(let i=1;i<=8;i++){
+    const e=document.getElementById('s'+i);
+    if(!e) continue;
+    e.className='step'+(i<n?' done':i===n?' on':'');
+  }
+}
+function showErr(m) { const e=document.getElementById('err'); e.textContent='⚠️ '+m; e.classList.add('show'); }
+function hideErr() { document.getElementById('err').classList.remove('show'); }
+function isOn(id) { return document.getElementById(id)?.querySelector('input')?.checked; }
+
+async function lawApi(params) {
+  const lk = document.getElementById('lawKey').value || sessionStorage.getItem('lk');
+  if (!lk) return null;
+  try {
+    const r = await fetch(`https://www.law.go.kr/DRF/${params}&OC=${lk}&type=JSON`);
+    return await r.json();
+  } catch { return null; }
+}
+
+function getKws(q, c) {
+  return ({
+    '노동':['근로기준법','부당해고','임금'],
+    '계약':['민법','계약','손해배상'],
+    '형사':['형법','형사소송법','고소'],
+    '기업':['부정경쟁방지법','상법','영업비밀'],
+    '부동산':['주택임대차보호법','부동산','전세'],
+    '전체':[q.substring(0,15)]
+  })[c] || [q.substring(0,15)];
+}
+
+async function fetchAll(kws) {
+  const results = { law:[], prec:[], adm:[], interp:[], local:[], treaty:[], bill:[] };
+  for (const kw of kws) {
+    const q = encodeURIComponent(kw);
+    if (isOn('tog-law'))    { const d=await lawApi(`lawSearch.do?target=law&query=${q}&display=5`);    results.law.push(...(d?.LawSearch?.law||[])); }
+    if (isOn('tog-prec'))   { const d=await lawApi(`lawSearch.do?target=prec&query=${q}&display=5`);   results.prec.push(...(d?.PrecSearch?.prec||[])); }
+    if (isOn('tog-adm'))    { const d=await lawApi(`lawSearch.do?target=admrul&query=${q}&display=5`); results.adm.push(...(d?.AdmrulSearch?.admrul||[])); }
+    if (isOn('tog-interp')) { const d=await lawApi(`lawSearch.do?target=expc&query=${q}&display=5`);   results.interp.push(...(d?.ExpcSearch?.expc||[])); }
+    if (isOn('tog-local'))  { const d=await lawApi(`lawSearch.do?target=ordin&query=${q}&display=5`);  results.local.push(...(d?.OrdinSearch?.ordin||[])); }
+    if (isOn('tog-treaty')) { const d=await lawApi(`lawSearch.do?target=trty&query=${q}&display=5`);   results.treaty.push(...(d?.TrtySearch?.trty||[])); }
+    if (isOn('tog-bill'))   { const d=await lawApi(`lawSearch.do?target=lsInfoP&query=${q}&display=5`);results.bill.push(...(d?.LsInfoPSearch?.lsInfoP||[])); }
+  }
+  return results;
+}
+
+async function getLawText(id) {
+  const lk = document.getElementById('lawKey').value || sessionStorage.getItem('lk');
+  if (!lk) return '';
+  try {
+    const r = await fetch(`https://www.law.go.kr/DRF/lawService.do?OC=${lk}&target=law&ID=${id}&type=JSON`);
+    const d = await r.json();
+    const arts = d?.법령?.조문?.조문단위 || [];
+    return arts.slice(0,8).map(a => {
+      const body = Array.isArray(a.항) ? a.항.map(h=>h.항내용||'').join(' ') : (a.조문내용||'');
+      return `제${a.조문번호}조 ${a.조문제목||''}: ${body}`;
+    }).join('\n');
+  } catch { return ''; }
+}
+
+async function getPrecText(id) {
+  const lk = document.getElementById('lawKey').value || sessionStorage.getItem('lk');
+  if (!lk) return '';
+  try {
+    const r = await fetch(`https://www.law.go.kr/DRF/lawService.do?OC=${lk}&target=prec&ID=${id}&type=JSON`);
+    const d = await r.json();
+    return (d?.PrecService?.판시사항 || d?.PrecService?.판결요지 || '').substring(0,400);
+  } catch { return ''; }
+}
+
+function dedup(arr, key) {
+  return [...new Map(arr.filter(x=>x&&x[key]).map(x=>[x[key],x])).values()];
+}
+
+async function run() {
+  const q = document.getElementById('q').value.trim();
+  if (!q) { showErr('법적 상황을 입력해 주세요.'); return; }
+  const ck = document.getElementById('claudeKey').value || sessionStorage.getItem('ck');
+  if (!ck) { showErr('Claude API 키를 입력해 주세요. console.anthropic.com에서 발급받을 수 있습니다.'); return; }
+  hideErr();
+
+  const btn = document.getElementById('go');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>분석 중...';
+  document.getElementById('loading').classList.add('show');
+  document.getElementById('result').classList.remove('show');
+
+  const kws = getKws(q, cat);
+  let ctx = '';
+
+  try {
+    step(1);
+    const raw = await fetchAll(kws);
+
+    collected.law    = dedup(raw.law,    '법령ID').slice(0,5);
+    collected.prec   = dedup(raw.prec,   '판례정보일련번호').slice(0,5);
+    collected.adm    = dedup(raw.adm,    '행정규칙ID').slice(0,5);
+    collected.interp = dedup(raw.interp, '해석례ID').slice(0,5);
+    collected.local  = dedup(raw.local,  '자치법규ID').slice(0,5);
+    collected.treaty = dedup(raw.treaty, '조약ID').slice(0,5);
+    collected.bill   = dedup(raw.bill,   '입법예고ID').slice(0,5);
+
+    step(2);
+    for (const l of collected.law.slice(0,3)) {
+      const t = await getLawText(l.법령ID);
+      if (t) ctx += `\n\n[법령: ${l.법령명한글}]\n${t}`;
+    }
+
+    step(3);
+    for (const p of collected.prec.slice(0,2)) {
+      const t = await getPrecText(p.판례정보일련번호);
+      if (t) ctx += `\n\n[판례: ${p.사건명||''}]\n${t}`;
+    }
+
+    step(4);
+    collected.adm.forEach(a => { if(a.행정규칙명) ctx += `\n\n[행정규칙: ${a.행정규칙명}]`; });
+    collected.interp.forEach(i => { if(i.제목) ctx += `\n\n[법령해석: ${i.제목}]`; });
+
+    step(5);
+    collected.treaty.forEach(t => { if(t.조약명) ctx += `\n\n[조약: ${t.조약명}]`; });
+
+    step(6);
+    collected.bill.forEach(b => { if(b.법령명) ctx += `\n\n[입법예고: ${b.법령명}]`; });
+
+    renderAll();
+    step(7); step(8);
+
+    const sys = `당신은 대한민국 법률 전문 변호사 AI입니다.
+법제처의 법령, 판례, 행정규칙, 법령해석, 자치법규, 조약, 입법예고 데이터를 종합하여
+정확하고 실무적인 법적 조언을 제공합니다.
+
+다음 형식으로 답변하세요:
+
+**1. 상황 법적 분석**
+(법적 관점의 핵심 정리)
+
+**2. 적용 법령 및 근거**
+(법률명, 조문번호, 내용 — 법제처 데이터 기반)
+
+**3. 관련 판례**
+(유사 판례 및 법원의 판단 기준)
+
+**4. 행정규칙 및 법령 해석**
+(관련 고시·훈령·유권해석)
+
+**5. 단계별 법적 대응 방법**
+(실행 가능한 구체적 순서)
+
+**6. 예상 결과 및 주의사항**
+
+**7. 즉시 해야 할 조치**
+
+전문적이고 명확하게 한국어로 답변하세요.`;
+
+    const msg = `【법적 상황】\n${q}\n【분류】 ${cat}
+${ctx ? `\n【법제처 수집 데이터】\n${ctx}` : '\n(법제처 API 미연결 — 법률 지식 기반 답변)'}`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ck,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        system: sys,
+        messages: [{ role:'user', content: msg }]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const advice = data.content?.[0]?.text || '응답 없음';
+
+    renderAdvice(advice);
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('result').classList.add('show');
+    document.getElementById('result').scrollIntoView({ behavior:'smooth', block:'start' });
+
+  } catch(e) {
+    document.getElementById('loading').classList.remove('show');
+    showErr('오류: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.innerHTML = '법률 조언 받기 →';
+  }
+}
+
+function renderAll() {
+  renderCards('r-law', collected.law, l => ({
+    name: l.법령명한글, sub: `${l.법령구분명||'법령'} · 클릭하여 전문 보기`,
+    url: `https://www.law.go.kr/lsSc.do?query=${encodeURIComponent(l.법령명한글)}`, color: ''
+  }));
+  renderCards('r-prec', collected.prec, p => ({
+    name: p.사건명||'판례', sub: `${p.법원명||''} ${p.선고일자||''} · ${p.사건번호||''}`,
+    url: `https://www.law.go.kr/precSc.do?query=${encodeURIComponent(p.사건명||'')}`, color: 'blue'
+  }));
+  renderCards('r-adm', collected.adm, a => ({
+    name: a.행정규칙명||'행정규칙', sub: `${a.발령기관||''} · ${a.발령일자||''}`,
+    url: `https://www.law.go.kr/admrulSc.do?query=${encodeURIComponent(a.행정규칙명||'')}`, color: 'green'
+  }));
+  renderCards('r-interp', collected.interp, i => ({
+    name: i.제목||'법령해석', sub: `법제처 유권해석 · ${i.회신일자||''}`,
+    url: `https://www.law.go.kr/expcInfoR.do`, color: 'red'
+  }));
+  renderCards('r-local', collected.local, l => ({
+    name: l.자치법규명||'자치법규', sub: `${l.자치단체명||''} · ${l.자치법규종류명||''}`,
+    url: `https://www.law.go.kr/ordinSc.do?query=${encodeURIComponent(l.자치법규명||'')}`, color: ''
+  }));
+  renderCards('r-treaty', collected.treaty, t => ({
+    name: t.조약명||'조약', sub: `체결: ${t.체결일자||''} · 발효: ${t.발효일자||''}`,
+    url: `https://www.law.go.kr/trtySc.do?query=${encodeURIComponent(t.조약명||'')}`, color: 'blue'
+  }));
+  renderCards('r-bill', collected.bill, b => ({
+    name: b.법령명||'입법예고', sub: `${b.소관부처명||''} · 예고기간: ${b.예고기간||''}`,
+    url: `https://www.law.go.kr/lsInfoP.do`, color: 'green'
+  }));
+}
+
+function renderCards(id, items, fn) {
+  const el = document.getElementById(id);
+  if (!items.length) { el.innerHTML = '<div class="empty">검색된 항목이 없습니다.</div>'; return; }
+  el.innerHTML = items.map(item => {
+    const d = fn(item);
+    return `<div class="dc ${d.color}" onclick="window.open('${d.url}','_blank')">
+      <div class="dc-name">${d.name}</div>
+      <div class="dc-sub">${d.sub}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderAdvice(text) {
+  document.getElementById('ab').innerHTML = text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  const lawTags = collected.law.map(l=>`<a class="src-tag" href="https://www.law.go.kr/lsSc.do?query=${encodeURIComponent(l.법령명한글)}" target="_blank">📋 ${l.법령명한글}</a>`).join('');
+  const precTags = collected.prec.slice(0,2).map(p=>`<a class="src-tag" href="https://www.law.go.kr/precSc.do" target="_blank">⚖️ ${p.사건명||'판례'}</a>`).join('');
+  document.getElementById('af').innerHTML = `<span class="src-lbl">참조:</span>${lawTags}${precTags}<a class="src-tag" style="margin-left:auto" href="https://www.law.go.kr" target="_blank">🏛 법제처</a>`;
+}
+</script>
+</body>
+</html>
