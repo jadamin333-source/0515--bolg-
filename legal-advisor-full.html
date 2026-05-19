@@ -161,20 +161,15 @@
         <div class="hint"><a href="https://open.law.go.kr" target="_blank">▶ open.law.go.kr</a> — 무료 회원가입 후 즉시 발급</div>
       </div>
       <div class="field">
-        <label>Claude (Anthropic) API 키</label>
-        <input type="password" id="claudeKey" placeholder="sk-ant-...">
-        <div class="hint"><a href="https://console.anthropic.com" target="_blank">▶ console.anthropic.com</a> — API Keys 메뉴에서 발급</div>
+        <label>Claude (Anthropic) API 키 <span style="font-size:0.7rem;color:#aaa;font-weight:400;">(선택 — AI 조언 기능용)</span></label>
+        <input type="password" id="claudeKey" placeholder="sk-ant-... (없으면 법령 검색만 제공)">
+        <div class="hint"><a href="https://console.anthropic.com" target="_blank">▶ console.anthropic.com</a> — 없어도 법령·판례 검색은 사용 가능합니다</div>
       </div>
-    </div>
-    <div class="proxy-notice">
-      ⚠️ <strong>CORS 안내:</strong> Claude API는 브라우저에서 직접 호출 시 CORS 오류가 발생할 수 있습니다.
-      오류 발생 시 <strong>Chrome 확장 프로그램 "CORS Unblock"</strong>을 설치하거나,
-      로컬에서 실행 중인 프록시 서버를 사용하세요.
     </div>
     <div class="save-row">
       <div class="key-status">
         <span class="ki" id="ki1">⚪ 법제처 키 미입력</span>
-        <span class="ki" id="ki2">⚪ Claude 키 미입력</span>
+        <span class="ki" id="ki2">⚪ Claude 키 미입력 (선택)</span>
       </div>
       <button class="btn btn-sm" onclick="saveKeys()">💾 저장</button>
     </div>
@@ -301,7 +296,7 @@ function updateKI() {
   k1.className = 'ki '+(lk?'ok':'no');
   k1.textContent = lk ? '✅ 법제처 키 저장됨' : '❌ 법제처 키 미입력';
   k2.className = 'ki '+(ck?'ok':'no');
-  k2.textContent = ck ? '✅ Claude 키 저장됨' : '❌ Claude 키 미입력';
+  k2.textContent = ck ? '✅ Claude 키 저장됨 (AI 조언 활성)' : '⚪ Claude 키 없음 (법령 검색만)';
 }
 window.onload = () => {
   const lk = sessionStorage.getItem('lk');
@@ -402,7 +397,6 @@ async function run() {
   const q = document.getElementById('q').value.trim();
   if (!q) { showErr('법적 상황을 입력해 주세요.'); return; }
   const ck = document.getElementById('claudeKey').value || sessionStorage.getItem('ck');
-  if (!ck) { showErr('Claude API 키를 입력해 주세요. console.anthropic.com에서 발급받을 수 있습니다.'); return; }
   hideErr();
 
   const btn = document.getElementById('go');
@@ -448,6 +442,17 @@ async function run() {
     collected.bill.forEach(b => { if(b.법령명) ctx += `\n\n[입법예고: ${b.법령명}]`; });
 
     renderAll();
+
+    if (!ck) {
+      document.getElementById('ab').innerHTML = '<div style="color:#aaa;padding:20px 0;text-align:center;line-height:2;">🔍 법령·판례 검색 결과를 위의 탭에서 확인하세요.<br><span style="font-size:0.85rem;">AI 법률 조언을 받으려면 Claude API 키를 입력해 주세요.<br><a href="https://console.anthropic.com" target="_blank" style="color:var(--gold);">▶ console.anthropic.com</a>에서 무료로 발급 가능합니다.</span></div>';
+      document.getElementById('af').innerHTML = '';
+      document.getElementById('loading').classList.remove('show');
+      document.getElementById('result').classList.add('show');
+      document.getElementById('result').scrollIntoView({ behavior:'smooth', block:'start' });
+      btn.disabled = false; btn.innerHTML = '법률 조언 받기 →';
+      return;
+    }
+
     step(7); step(8);
 
     const sys = `당신은 대한민국 법률 전문 변호사 AI입니다.
