@@ -138,6 +138,16 @@
   .sg-text { font-size: 0.82rem; color: var(--ink-soft); line-height: 1.5; }
   .sg-text strong { display: block; color: var(--ink); font-size: 0.85rem; }
 
+  .prompt-box { display: none; margin-top: 16px; }
+  .prompt-box.show { display: block; }
+  .prompt-box label { font-size: 0.8rem; font-weight: 600; color: #92400e; margin-bottom: 6px; display: block; }
+  .prompt-box textarea { width: 100%; height: 160px; font-size: 0.78rem; line-height: 1.6; resize: none; background: #fffbeb; border: 1px solid #fcd34d; border-radius: var(--r); padding: 12px; color: var(--ink); font-family: monospace; }
+  .prompt-copy-row { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .btn-copy { background: #92400e; color: white; padding: 10px 22px; font-size: 0.85rem; border-radius: var(--r); border: none; cursor: pointer; font-family: 'Noto Sans KR', sans-serif; transition: all 0.2s; }
+  .btn-copy:hover { background: #78350f; }
+  .btn-open { background: white; color: #d97706; border: 2px solid #d97706; padding: 10px 22px; font-size: 0.85rem; border-radius: var(--r); cursor: pointer; font-family: 'Noto Sans KR', sans-serif; transition: all 0.2s; }
+  .btn-open:hover { background: #fffbeb; }
+
   .toast { position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1a1a2e; color: var(--gold); padding: 12px 28px; border-radius: 40px; font-size: 0.88rem; font-weight: 600; opacity: 0; transition: all 0.3s; z-index: 999; pointer-events: none; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -276,11 +286,19 @@
       </div>
       <div class="claude-box-body">
         <div class="steps-guide">
-          <div class="sg"><div class="sg-num">1</div><div class="sg-text"><strong>아래 버튼 클릭</strong>프롬프트가 자동으로 복사됩니다</div></div>
-          <div class="sg"><div class="sg-num">2</div><div class="sg-text"><strong>Claude.ai 새 탭이 열립니다</strong>무료 계정으로 사용 가능</div></div>
-          <div class="sg"><div class="sg-num">3</div><div class="sg-text"><strong>Ctrl+V 로 붙여넣기</strong>Enter를 눌러 조언 받기</div></div>
+          <div class="sg"><div class="sg-num">1</div><div class="sg-text"><strong>아래 버튼 클릭</strong>프롬프트가 아래에 나타납니다</div></div>
+          <div class="sg"><div class="sg-num">2</div><div class="sg-text"><strong>"전체선택 후 복사" 클릭</strong>또는 Ctrl+A → Ctrl+C</div></div>
+          <div class="sg"><div class="sg-num">3</div><div class="sg-text"><strong>Claude.ai 열기 → Ctrl+V</strong>Enter를 눌러 조언 받기</div></div>
         </div>
-        <button class="btn btn-claude" onclick="sendToClaude()">🤖 Claude에게 물어보기 (복사 + 새 탭 열기)</button>
+        <button class="btn btn-claude" onclick="sendToClaude()">🤖 Claude에게 물어보기</button>
+        <div class="prompt-box" id="promptBox">
+          <label>📋 아래 전체를 복사해서 Claude.ai 에 붙여넣으세요</label>
+          <textarea id="promptText" readonly onclick="this.select()"></textarea>
+          <div class="prompt-copy-row">
+            <button class="btn-copy" onclick="copyPrompt()">📋 전체선택 후 복사 (Ctrl+C)</button>
+            <button class="btn-open" onclick="window.open('https://claude.ai/new','_blank')">🔗 Claude.ai 열기</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -490,19 +508,24 @@ async function run() {
 
 function sendToClaude() {
   if (!builtPrompt) { alert('먼저 법령 검색을 실행해 주세요.'); return; }
-  navigator.clipboard.writeText(builtPrompt).then(() => {
-    showToast();
-    window.open('https://claude.ai/new', '_blank');
-  }).catch(() => {
-    const ta = document.createElement('textarea');
-    ta.value = builtPrompt;
-    document.body.appendChild(ta);
-    ta.select();
+  const ta = document.getElementById('promptText');
+  ta.value = builtPrompt;
+  const box = document.getElementById('promptBox');
+  box.classList.add('show');
+  ta.select();
+  try { document.execCommand('copy'); showToast(); } catch(e) {}
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function copyPrompt() {
+  const ta = document.getElementById('promptText');
+  ta.select();
+  try {
     document.execCommand('copy');
-    document.body.removeChild(ta);
     showToast();
-    window.open('https://claude.ai/new', '_blank');
-  });
+  } catch(e) {
+    navigator.clipboard.writeText(ta.value).then(showToast);
+  }
 }
 
 function showToast() {
